@@ -54,6 +54,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:var(--bg);background-image:var(--bg-pattern);background-size:20px 20px;color:var(--text);line-height:1.5;display:flex;min-height:100vh;-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
+.amt-hl{font-variant-numeric:tabular-nums;color:var(--rose);font-weight:700}
+.amt-none{font-variant-numeric:tabular-nums;color:var(--text3);font-weight:400}
 
 @keyframes dm-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes dm-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.45}}
@@ -535,6 +537,10 @@ var CAT_CLR = {"招标采购":"#be123c","中标成交":"#0d9488","更正":"#b453
 
 function esc(s){ return s ? String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;") : ""; }
 function fmt(v){ return (v===null||v===undefined||v==="") ? "—" : Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtAmtHtml(v, suffix){
+  if(v===null||v===undefined||v==="") return '<span class="amt-none">—</span>';
+  return '<span class="amt-hl">'+fmt(v)+(suffix||"")+'</span>';
+}
 
 /* Meta & KPIs */
 document.getElementById("sfRange").textContent = P.meta.stat_range;
@@ -548,7 +554,7 @@ document.getElementById("nbRisk").textContent = P.rejections.length;
 document.getElementById("nbExp").textContent = P.meta.total_experts;
 document.getElementById("nbAll").textContent = P.meta.total_notices;
 
-document.getElementById("kWinAmt").textContent = fmt(P.meta.winning_total);
+document.getElementById("kWinAmt").innerHTML = fmtAmtHtml(P.meta.winning_total);
 document.getElementById("kSav").textContent = P.meta.avg_savings + "%";
 document.getElementById("kUpc").textContent = P.meta.upcoming_count;
 document.getElementById("kIt").textContent = P.meta.it_ratio + "%";
@@ -632,8 +638,8 @@ function renderLifecycle(){
       + '<td>'+esc(r.name)+'</td>'
       + '<td>'+esc(r.buyer)+'</td>'
       + '<td>'+esc(r.winner)+'</td>'
-      + '<td class="num" style="text-align:right">'+fmt(r.budget)+'</td>'
-      + '<td class="num" style="text-align:right;font-weight:600">'+fmt(r.win_amt)+'</td>'
+      + '<td style="text-align:right">'+fmtAmtHtml(r.budget)+'</td>'
+      + '<td style="text-align:right">'+fmtAmtHtml(r.win_amt)+'</td>'
       + '<td class="num" style="text-align:right">'+(r.savings!=null?r.savings+"%":"—")+'</td>'
       + '<td class="num">'+esc(r.latest_date)+'</td></tr>';
   }).join("");
@@ -644,7 +650,7 @@ document.getElementById("lcBody").addEventListener("click", function(e){
   var html = '<div style="margin-bottom:14px;font-size:13px;color:var(--text2)">采购人：<b>'+esc(r.buyer)+'</b> · 状态：<b>'+esc(r.status)+'</b></div><div class="timeline">';
   html += r.events.map(function(ev){
     return '<div class="tl-item"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="tag '+CAT_CLS[ev.cat]+'">'+esc(ev.cat)+'</span><span class="num" style="font-size:12px;color:var(--text3)">'+esc(ev.date)+'</span></div>'
-      + (ev.amt!=null ? '<div style="font-size:13px">金额：<b class="num">'+fmt(ev.amt)+' 万元</b></div>' : '')
+      + (ev.amt!=null ? '<div style="font-size:13px">金额：'+fmtAmtHtml(ev.amt,' 万元')+'</div>' : '')
       + (ev.winner ? '<div style="font-size:13px">中标人：<b>'+esc(ev.winner)+'</b></div>' : '')
       + (ev.open_dt ? '<div style="font-size:12.5px;color:var(--text2)">开标时间：'+esc(ev.open_dt)+'</div>' : '')
       + (ev.reason ? '<div style="font-size:12.5px;color:var(--rose)">终止原因：'+esc(ev.reason)+'</div>' : '')
@@ -688,7 +694,7 @@ function renderRadar(){
     var darkBadge = r.dark ? '<span class="tag bid" style="margin-left:6px">暗标</span>' : '';
     return '<tr class="clickable" data-ridx="'+idx+'"><td>'+badge+'</td><td class="num">'+esc(r.open_dt)+'</td><td><span class="tag type">'+esc(r.ptype)+'</span></td>'
       + '<td>'+esc(r.name)+hitBadge+darkBadge+'</td>'
-      + '<td>'+(esc(r.consortium)||"—")+'</td><td>'+esc(r.buyer)+'</td><td class="num" style="text-align:right;font-weight:600">'+fmt(r.amt)+'</td></tr>';
+      + '<td>'+(esc(r.consortium)||"—")+'</td><td>'+esc(r.buyer)+'</td><td style="text-align:right">'+fmtAmtHtml(r.amt)+'</td></tr>';
   }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:30px">暂无符合条件的待开标项目</td></tr>';
 }
 document.getElementById("radarBody").addEventListener("click", function(e){
@@ -696,7 +702,7 @@ document.getElementById("radarBody").addEventListener("click", function(e){
   var r = P.upcoming_bids[parseInt(tr.dataset.ridx,10)]; if(!r) return;
   var html = '<div style="display:grid;gap:10px;font-size:13px">'
     + '<div><b>项目编号：</b>'+esc(r.code||"—")+' · <b>采购人：</b>'+esc(r.buyer)+'</div>'
-    + '<div><b>开标时间：</b><span class="num">'+esc(r.open_dt)+'</span> · <b>预算/限价：</b><span class="num">'+fmt(r.amt)+' 万元</span></div>'
+    + '<div><b>开标时间：</b><span class="num">'+esc(r.open_dt)+'</span> · <b>预算/限价：</b>'+fmtAmtHtml(r.amt,' 万元')+'</div>'
     + '<div><b>接受联合体：</b>'+esc(r.consortium||"未披露")+' · <b>履约期限：</b>'+esc(r.period||"未披露")+'</div>'
     + '<div><b>代理服务费：</b>'+esc(r.fee||"未披露")+'</div>'
     + '<div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)"><b>特定资格要求：</b><br>'+esc(r.qual||"无特殊门槛（满足政府采购法第二十二条）")+'</div>'
@@ -761,7 +767,7 @@ function renderCompetitors(){
     var idx = P.competitors.indexOf(c);
     return '<tr class="clickable" data-cidx="'+idx+'"><td class="num">'+(i+1)+'</td><td style="font-weight:600;color:var(--teal)">'+esc(c.name)+'</td>'
       + '<td><span class="tag type">'+esc(c.main_ptype)+'</span></td><td class="num" style="text-align:right">'+c.wins+'</td>'
-      + '<td class="num" style="text-align:right">'+fmt(c.amt)+'</td><td class="num" style="text-align:right">'+(c.avg_disc!=null?c.avg_disc+"%":"—")+'</td>'
+      + '<td style="text-align:right">'+fmtAmtHtml(c.amt)+'</td><td class="num" style="text-align:right">'+(c.avg_disc!=null?c.avg_disc+"%":"—")+'</td>'
       + '<td class="num" style="text-align:right">'+(c.team_avg!=null?c.team_avg+"人":"—")+'</td><td class="num" style="text-align:right">'+(c.labor_avg!=null?fmt(c.labor_avg):"—")+'</td></tr>';
   }).join("");
 }
@@ -772,7 +778,7 @@ document.getElementById("compBody").addEventListener("click", function(e){
     + c.samples.map(function(s){
       return '<div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--surface2)">'
         + '<div style="font-weight:600;font-size:13px"><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none">'+esc(s.name)+' ↗</a></div>'
-        + '<div style="font-size:12px;color:var(--text3);margin-top:3px">中标金额：<b class="num">'+fmt(s.amt)+' 万</b> · '+esc(s.date)+'</div></div>';
+        + '<div style="font-size:12px;color:var(--text3);margin-top:3px">中标金额：'+fmtAmtHtml(s.amt,' 万')+' · '+esc(s.date)+'</div></div>';
     }).join("");
   openDrawer("竞争对手历史档案", c.name, html);
 });
@@ -834,7 +840,7 @@ document.getElementById("bigProjBody").innerHTML = (P.big_projects||[]).map(func
   return '<tr><td class="num">'+(i+1)+'</td>'
     + '<td><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none">'+esc(r.name)+'</a></td>'
     + '<td>'+esc(r.buyer)+'</td><td style="color:var(--teal);font-weight:500">'+esc(r.winner)+'</td>'
-    + '<td class="num" style="text-align:right;font-weight:600;color:var(--amber)">'+fmt(r.amt)+'</td>'
+    + '<td style="text-align:right">'+fmtAmtHtml(r.amt)+'</td>'
     + '<td class="num">'+esc(r.date)+'</td></tr>';
 }).join("");
 
@@ -905,7 +911,7 @@ document.getElementById("expBody").addEventListener("click", function(e){
     return '<div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:var(--surface2)">'
       + '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="tag '+CAT_CLS[r.cat]+'">'+esc(r.cat)+(p[1]?' · 组长':'')+'</span><span class="num" style="font-size:12px;color:var(--text3)">'+esc(r.date)+'</span></div>'
       + '<div style="font-weight:600;font-size:13.5px;margin-bottom:4px"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none">'+esc(r.name)+' ↗</a></div>'
-      + '<div style="font-size:12px;color:var(--text2)">采购人：'+esc(r.buyer)+' · 中标人：'+esc(r.winner)+' · 金额：<b class="num">'+fmt(r.amt)+' 万</b></div></div>';
+      + '<div style="font-size:12px;color:var(--text2)">采购人：'+esc(r.buyer)+' · 中标人：'+esc(r.winner)+' · 金额：'+fmtAmtHtml(r.amt,' 万')+'</div></div>';
   }).join("");
   openDrawer("共参与 " + exp.count + " 个项目（组长 " + exp.leader + " 次）", "评审专家：" + exp.name, html);
 });
@@ -957,7 +963,7 @@ function renderNotices(){
       + '<td>'+esc(r.buyer)+'</td>'
       + (isZB ? '<td style="color:var(--teal);font-weight:500">'+esc(r.winner)+'</td>' : '')
       + '<td><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:none">'+esc(r.name)+'</a><div style="font-size:11.5px;color:var(--text3)">'+esc(r.code)+'</div></td>'
-      + '<td class="num" style="text-align:right;font-weight:600">'+fmt(r.amt)+'</td>'
+      + '<td style="text-align:right">'+fmtAmtHtml(r.amt)+'</td>'
       + '<td class="num">'+esc(r.date)+'</td></tr>';
   }).join("") || '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">无匹配数据</td></tr>';
 
