@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.bak
+*.tmp
+data/pages_cache/
+data/notices_range_fetch.json
+data/details_cache/
