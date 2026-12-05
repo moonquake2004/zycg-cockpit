@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DB_PATH = os.environ.get("ZYCG_VISIT_DB", "/var/lib/zycg/visits.db")
 PORT = int(os.environ.get("ZYCG_VISIT_PORT", "8766"))
+WINDOW_SEC = int(os.environ.get("ZYCG_VISIT_WINDOW_SEC", "1800"))
 
 
 def init_db():
@@ -35,11 +36,21 @@ def record_and_stats(ip: str, ua: str, record: bool) -> dict:
     ip_hash = hashlib.sha256(ip.encode("utf-8")).hexdigest()[:16]
     con = sqlite3.connect(DB_PATH)
     if record:
-        con.execute(
-            "INSERT INTO visits (day, ip_hash, ua, ts) VALUES (?, ?, ?, ?)",
-            (day, ip_hash, ua[:200], now.strftime("%Y-%m-%d %H:%M:%S")),
-        )
-        con.commit()
+        last = con.execute("SELECT ts FROM visits WHERE ip_hash=? ORDER BY id DESC LIMIT 1", (ip_hash,)).fetchone()
+        should_insert = True
+        if last and last[0]:
+            try:
+                last_dt = datetime.strptime(last[0], "%Y-%m-%d %H:%M:%S")
+                if (now - last_dt).total_seconds() < WINDOW_SEC:
+                    should_insert = False
+            except ValueError:
+                pass
+        if should_insert:
+            con.execute(
+                "INSERT INTO visits (day, ip_hash, ua, ts) VALUES (?, ?, ?, ?)",
+                (day, ip_hash, ua[:200], now.strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            con.commit()
     total_pv = con.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
     today_pv = con.execute("SELECT COUNT(*) FROM visits WHERE day=?", (day,)).fetchone()[0]
     total_uv = con.execute("SELECT COUNT(DISTINCT ip_hash) FROM visits").fetchone()[0]
