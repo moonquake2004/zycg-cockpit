@@ -1131,31 +1131,66 @@ function initCharts(){
     var ctx = cv.getContext("2d");
     ctx.scale(dpr, dpr);
 
-    // Select clean subset so every label has generous vertical breathing room
+    // Connected-first selection: never show orphan nodes without visible links
     var rawNodes = P.expert_graph.nodes || [];
     var rawLinks = P.expert_graph.links || [];
-    var deg = {};
-    rawLinks.forEach(function(l){ deg[l.source]=(deg[l.source]||0)+l.weight; deg[l.target]=(deg[l.target]||0)+l.weight; });
+    var nodeType = {};
+    rawNodes.forEach(function(n){ nodeType[n.id] = n.type; });
 
-    var buyers = rawNodes.filter(function(n){return n.type==="buyer";}).sort(function(a,b){return (deg[b.id]||0)-(deg[a.id]||0);}).slice(0,10);
-    var winners = rawNodes.filter(function(n){return n.type==="winner";}).sort(function(a,b){return (deg[b.id]||0)-(deg[a.id]||0);}).slice(0,8);
-    var experts = rawNodes.filter(function(n){return n.type==="expert";}).sort(function(a,b){return (deg[b.id]||0)-(deg[a.id]||0);}).slice(0,18);
+    // Prioritize IT-winner edges + top buyer edges, then peer edges among those experts
+    var winLinks = rawLinks.filter(function(l){ return nodeType[l.source]==="winner" || nodeType[l.target]==="winner"; });
+    var buyLinks = rawLinks.filter(function(l){ return nodeType[l.source]==="buyer" || nodeType[l.target]==="buyer"; }).slice(0, 14);
+    var seedLinks = winLinks.concat(buyLinks);
+
+    var expSet = {}, buySet = {}, winSet = {};
+    seedLinks.forEach(function(l){
+      [l.source, l.target].forEach(function(id){
+        if(nodeType[id]==="expert") expSet[id] = true;
+        else if(nodeType[id]==="buyer") buySet[id] = true;
+        else if(nodeType[id]==="winner") winSet[id] = true;
+      });
+    });
+    // Add peer links only between already-selected experts (plus top 4 peer-only pairs if room)
+    var peerLinks = rawLinks.filter(function(l){ return nodeType[l.source]==="expert" && nodeType[l.target]==="expert"; });
+    peerLinks.forEach(function(l){
+      if(Object.keys(expSet).length < 20 && (!expSet[l.source] || !expSet[l.target])){
+        expSet[l.source] = true; expSet[l.target] = true;
+      }
+    });
+    var activeLinks = seedLinks.concat(peerLinks.filter(function(l){ return expSet[l.source] && expSet[l.target]; }));
+
+    var buyers = rawNodes.filter(function(n){return n.type==="buyer" && buySet[n.id];});
+    var winners = rawNodes.filter(function(n){return n.type==="winner" && winSet[n.id];});
+    var experts = rawNodes.filter(function(n){return n.type==="expert" && expSet[n.id];});
 
     var nodes = [], nMap = {};
     function placeCol(list, x, type){
-      var padT = 36, padB = 22, span = Math.max(40, H - padT - padB);
+      var padT = 38, padB = 24, span = Math.max(40, H - padT - padB);
       list.forEach(function(n, idx){
         var y = list.length===1 ? H/2 : padT + (idx / (list.length - 1)) * span;
-        var obj = { id: n.id, type: type, val: n.val, x: x, y: y, r: type==="expert" ? 6 : 6.5 };
+        var obj = { id: n.id, type: type, val: n.val, x: x, y: y, r: type==="expert" ? 5.5 : 6.5 };
         nodes.push(obj);
         nMap[n.id] = obj;
       });
     }
     placeCol(buyers, 170, "buyer");
-    placeCol(experts, 345, "expert");
     placeCol(winners, 470, "winner");
 
-    var links = rawLinks.map(function(l){ return { s: nMap[l.source], t: nMap[l.target], w: l.weight, kind: l.kind }; }).filter(function(l){ return l.s && l.t; });
+    // Barycenter sort experts by average Y of connected buyers/winners to minimize line crossings
+    experts.sort(function(a, b){
+      function avgY(eid){
+        var ys = [];
+        activeLinks.forEach(function(l){
+          var other = l.source===eid ? l.target : (l.target===eid ? l.source : null);
+          if(other && nMap[other]) ys.push(nMap[other].y);
+        });
+        return ys.length ? ys.reduce(function(s,v){return s+v;},0)/ys.length : H/2;
+      }
+      return avgY(a.id) - avgY(b.id);
+    });
+    placeCol(experts, 345, "expert");
+
+    var links = activeLinks.map(function(l){ return { s: nMap[l.source], t: nMap[l.target], w: l.weight, kind: l.kind }; }).filter(function(l){ return l.s && l.t; });
 
     var hoverNode = null;
     var clrMap = {
