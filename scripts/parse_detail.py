@@ -35,9 +35,9 @@ def _parse_amount_with_unit(text: str, start: int, end: int, raw_num: str):
 
     # Check exact unit immediately following the number first (never look backwards before `start`)
     imm_unit = text[end : min(len(text), end + 15)]
-    if re.match(r"^\s*(?:[（(]\s*)?亿\s*元", imm_unit):
+    if re.match(r"^\s*(?:[（(]\s*)?亿(?:\s*元)?", imm_unit):
         return round(val * 10000.0, 4), True
-    if re.match(r"^\s*(?:[（(]\s*)?万\s*元", imm_unit):
+    if re.match(r"^\s*(?:[（(]\s*)?万(?:\s*元)?", imm_unit):
         return round(val, 4), True
     if re.match(r"^\s*(?:[（(]\s*)?元", imm_unit):
         if val < 100:
@@ -45,8 +45,8 @@ def _parse_amount_with_unit(text: str, start: int, end: int, raw_num: str):
         return round(val / 10000.0, 4), False
 
     ctx = text[start : min(len(text), end + 50)]
-    is_wan = bool(re.search(r"万\s*元|（\s*万\s*元\s*）|\(\s*万\s*元\s*\)", ctx))
-    is_yi = bool(re.search(r"亿\s*元", ctx))
+    is_wan = bool(re.search(r"万(?:\s*元)?|（\s*万\s*元\s*）|\(\s*万\s*元\s*\)", ctx))
+    is_yi = bool(re.search(r"亿(?:\s*元)?", ctx))
 
     if is_yi:
         return round(val * 10000.0, 4), True
@@ -69,6 +69,19 @@ def _find_amount(text: str, patterns):
             wan, is_wan = _parse_amount_with_unit(text, m.start(), m.end(), m.group(1))
             if wan is not None:
                 return wan, is_wan
+    return None, False
+
+
+def _sum_all_amounts(text: str, patterns):
+    """Sum all lot/package winning amounts when a notice has multiple packages."""
+    for pat in patterns:
+        vals = []
+        for m in re.finditer(pat, text):
+            wan, _ = _parse_amount_with_unit(text, m.start(), m.end(), m.group(1))
+            if wan is not None:
+                vals.append(wan)
+        if vals:
+            return round(sum(vals), 4), True
     return None, False
 
 
@@ -340,8 +353,8 @@ def extract_detail(raw_html: str, category: str) -> dict:
         if cm:
             out["更正摘要"] = cm.group(1).strip()[:240]
 
-    # 金额提取
-    win_amt, _ = _find_amount(text, [
+    # 金额提取（支持多包/分包合计中标金额）
+    win_amt, _ = _sum_all_amounts(text, [
         r"中标（成交）金额[：:][^0-9]*?([0-9,]+\.?[0-9]*)",
         r"中标金额[：:][^0-9]*?([0-9,]+\.?[0-9]*)",
         r"成交金额[：:][^0-9]*?([0-9,]+\.?[0-9]*)",
