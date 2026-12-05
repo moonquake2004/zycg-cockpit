@@ -427,7 +427,7 @@ th .info-tip::after{bottom:auto;top:calc(100% + 6px)}
         <p>按项目编号去重汇总采购人与中标人排行，并聚合大额信息化中标项目与终止废标明细。</p>
       </div>
       <div class="grid2">
-        <div class="card"><h3>Top 10 采购人预算矩阵（矩形树图）</h3><div class="desc">面积按去重项目总金额比例切分（万元）</div><div id="chBuyer" class="chart tall"></div></div>
+        <div class="card"><h3>Top 10 采购人（棒棒糖点线图）</h3><div class="desc">按去重项目总金额排序（万元）</div><div id="chBuyer" class="chart tall"></div></div>
         <div class="card"><h3>Top 12 信息化类中标人（棒棒糖点线图）</h3><div class="desc">按中标成交公告累计金额（万元，已排除基建/工程）</div><div id="chWinner" class="chart tall"></div></div>
       </div>
       <div class="grid2">
@@ -1081,16 +1081,19 @@ function initCharts(){
     c.render();
   })();
 
-  /* 5. Treemap: Top 10 Buyers */
+  /* 5. Lollipop: Top 10 Buyers */
   (function(){
     var c = mkG2("chBuyer"); if(!c) return;
-    c.treemap()
-      .data({ value: { name: "Top 10 采购人", children: P.buyer_top.map(function(b){ return { name: b.name, value: b.amount }; }) } })
-      .layout({ tile: "treemapSquarify", paddingInner: 4 })
-      .scale("color", { range: pal })
-      .style("radius", 6)
-      .style("labelFontSize", 11)
-      .tooltip({ title: "name", items: [{ field: "value", name: "去重总金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }] });
+    var d = P.buyer_top.slice().reverse();
+    var txLbl = dark ? "#cbd5e1" : "#334155";
+    c.coordinate({ transform: [{ type: "transpose" }] });
+    c.options({ paddingRight: 52 });
+    c.data(d).axis("x", { title: false, labelFormatter: function(v){ return v.length>11?v.slice(0,11)+"…":v; } }).axis("y", { title: false });
+    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(96,165,250,.32)" : "rgba(91,124,250,.28)").tooltip(false);
+    c.point().encode("x", "name").encode("y", "amount").encode("shape", "point").style("r", 5)
+      .style("fill", dark ? "#60a5fa" : "#5b7cfa").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
+      .label({ text: function(r){ return r.amount>=10000?(r.amount/10000).toFixed(1)+"亿":Math.round(r.amount)+"万"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
+      .tooltip({ title: "name", items: [{ field: "amount", name: "去重总金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }, { field: "count", name: "涉及项目数", valueFormatter: function(v){ return v+" 个"; } }] });
     c.render();
   })();
 
