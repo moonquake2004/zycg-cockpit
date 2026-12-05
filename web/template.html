@@ -891,9 +891,8 @@ function renderExperts(){
       + '<td style="color:var(--text2);font-size:12px">'+esc(rels.join(" · ")||"—")+'</td></tr>';
   }).join("") || '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text3)">无匹配专家</td></tr>';
 }
-document.getElementById("expBody").addEventListener("click", function(e){
-  var tr = e.target.closest("tr"); if(!tr || !tr.dataset.name) return;
-  var exp = P.expert_all.find(function(x){return x.name===tr.dataset.name;}); if(!exp) return;
+function openExpertDrawer(name){
+  var exp = P.expert_all.find(function(x){return x.name===name;}); if(!exp) return;
   var metaHtml = '<div style="display:grid;gap:8px;margin-bottom:14px;font-size:12.5px">'
     + '<div><b>主评领域：</b>'+esc(exp.main_ptype)+' · <b>均值项目体量：</b><span class="num">'+fmt(exp.avg_amt)+' 万元</span> · <b>严格介入率：</b><span class="num" style="color:var(--rose)">'+exp.strict_rate+'%</span>（终止'+exp.term_cnt+' / 初审否决'+exp.rej_cnt+'）</div>';
   if(exp.peers && exp.peers.length){
@@ -915,6 +914,10 @@ document.getElementById("expBody").addEventListener("click", function(e){
       + '<div style="font-size:12px;color:var(--text2)">采购人：'+esc(r.buyer)+' · 中标人：'+esc(r.winner)+' · 金额：'+fmtAmtHtml(r.amt,' 万')+'</div></div>';
   }).join("");
   openDrawer("共参与 " + exp.count + " 个项目（组长 " + exp.leader + " 次）", "评审专家：" + exp.name, html);
+}
+document.getElementById("expBody").addEventListener("click", function(e){
+  var tr = e.target.closest("tr"); if(!tr || !tr.dataset.name) return;
+  openExpertDrawer(tr.dataset.name);
 });
 ["expSearch","expRole","expPtype","expSort"].forEach(function(id){ document.getElementById(id).addEventListener("input", renderExperts); });
 renderExperts();
@@ -1302,8 +1305,7 @@ function initCharts(){
       var rect = cv.getBoundingClientRect();
       var hit = findNode((ev.clientX - rect.left) * (W / Math.max(1, rect.width)), (ev.clientY - rect.top) * (H / Math.max(1, rect.height)));
       if(hit && hit.type==="expert"){
-        var tr = document.querySelector('#expBody tr[data-name="'+hit.id.replace(/"/g,'\\"')+'"]');
-        if(tr) tr.click();
+        openExpertDrawer(hit.id);
       }
     });
     cv.addEventListener("mouseleave", function(){ hoverNode = null; tipEl.style.display = "none"; draw(); });
