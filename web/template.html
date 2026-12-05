@@ -1125,9 +1125,9 @@ function initCharts(){
     box.appendChild(tipEl);
 
     var dpr = window.devicePixelRatio || 1;
-    var W = box.clientWidth || 540, H = box.clientHeight || 360;
+    var W = 600, H = 360;
     cv.width = W * dpr; cv.height = H * dpr;
-    cv.style.width = W + "px"; cv.style.height = H + "px";
+    cv.style.width = "100%"; cv.style.height = "100%";
     var ctx = cv.getContext("2d");
     ctx.scale(dpr, dpr);
 
@@ -1221,7 +1221,7 @@ function initCharts(){
       return null;
     }
     cv.addEventListener("mousemove", function(ev){
-      var rect = cv.getBoundingClientRect(), mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+      var rect = cv.getBoundingClientRect(), mx = (ev.clientX - rect.left) * (W / Math.max(1, rect.width)), my = (ev.clientY - rect.top) * (H / Math.max(1, rect.height));
       if(dragNode){
         dragNode.x = Math.max(18, Math.min(W-18, mx));
         dragNode.y = Math.max(18, Math.min(H-18, my));
@@ -1243,7 +1243,7 @@ function initCharts(){
     });
     cv.addEventListener("mousedown", function(ev){
       var rect = cv.getBoundingClientRect();
-      dragNode = findNode(ev.clientX - rect.left, ev.clientY - rect.top);
+      dragNode = findNode((ev.clientX - rect.left) * (W / Math.max(1, rect.width)), (ev.clientY - rect.top) * (H / Math.max(1, rect.height)));
       moved = false;
     });
     window.addEventListener("mouseup", function(){
