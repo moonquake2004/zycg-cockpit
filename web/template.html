@@ -1026,7 +1026,8 @@ function initCharts(){
       .scale("color", { range: catClr })
       .axis("x", { title: false, labelAutoHide: true })
       .axis("y", { title: false });
-    c.area().transform([{ type: "stackY" }]).encode("shape", "smooth").style("fillOpacity", 0.28);
+    c.area().transform([{ type: "stackY" }]).encode("shape", "smooth").style("fillOpacity", 0.28)
+      .tooltip({ title: "date", items: [{ field: "count", name: "公告数" }] });
     c.line().transform([{ type: "stackY" }]).encode("shape", "smooth").style("lineWidth", 1.5).tooltip(false);
     c.render();
   })();
@@ -1038,11 +1039,13 @@ function initCharts(){
     c.data(rows).axis("x", { title: false });
     c.interval().encode("x", "month").encode("y", "count")
       .style("fill", dark ? "#60a5fa" : "#5b7cfa").style("fillOpacity", 0.72).style("radiusTopLeft", 4).style("radiusTopRight", 4)
-      .axis("y", { title: "公告条数", titleFill: tx });
+      .axis("y", { title: "公告条数", titleFill: tx })
+      .tooltip({ title: "month", items: [{ field: "count", name: "公告条数" }] });
     c.line().encode("x", "month").encode("y", "amt").encode("shape", "smooth")
       .scale("y", { independent: true })
       .style("stroke", dark ? "#5eead4" : "#4f9d92").style("lineWidth", 2.2)
-      .axis("y", { position: "right", title: "中标金额(万)", grid: null, titleFill: tx });
+      .axis("y", { position: "right", title: "中标金额(万)", grid: null, titleFill: tx })
+      .tooltip({ title: "month", items: [{ field: "amt", name: "中标金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }] });
     c.render();
   })();
 
@@ -1055,7 +1058,8 @@ function initCharts(){
       .scale("color", { range: colors || pal })
       .style("inset", 2).style("radius", 4)
       .label({ text: "name", position: "outside", style: { fontSize: 11, fill: tx } })
-      .legend("color", { position: "bottom" });
+      .legend("color", { position: "bottom" })
+      .tooltip({ title: "name", items: [{ field: "value", name: "项目数", valueFormatter: function(v){ return v + " 条"; } }] });
     c.render();
   }
   mkDonut("chPtype", P.ptype_pie, pal);
@@ -1071,7 +1075,8 @@ function initCharts(){
       .layout({ nodeAlign: "justify", nodePadding: 0.04 })
       .scale("color", { range: pal })
       .style("labelFontSize", 11.5)
-      .style("linkFillOpacity", 0.32);
+      .style("linkFillOpacity", 0.32)
+      .tooltip({ items: [{ field: "value", name: "流转项目数", valueFormatter: function(v){ return v + " 项"; } }] });
     c.render();
   })();
 
@@ -1083,7 +1088,8 @@ function initCharts(){
       .layout({ tile: "treemapSquarify", paddingInner: 4 })
       .scale("color", { range: pal })
       .style("radius", 6)
-      .style("labelFontSize", 11);
+      .style("labelFontSize", 11)
+      .tooltip({ title: "name", items: [{ field: "value", name: "去重总金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }] });
     c.render();
   })();
 
@@ -1095,10 +1101,11 @@ function initCharts(){
     c.coordinate({ transform: [{ type: "transpose" }] });
     c.options({ paddingRight: 48 });
     c.data(d).axis("x", { title: false, labelFormatter: function(v){ return v.length>11?v.slice(0,11)+"…":v; } }).axis("y", { title: false });
-    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(94,234,212,.32)" : "rgba(79,157,146,.28)");
+    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(94,234,212,.32)" : "rgba(79,157,146,.28)").tooltip(false);
     c.point().encode("x", "name").encode("y", "amount").encode("shape", "point").style("r", 5)
       .style("fill", dark ? "#5eead4" : "#3b8d82").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
-      .label({ text: function(r){ return r.amount>=10000?(r.amount/10000).toFixed(1)+"亿":Math.round(r.amount)+"万"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } });
+      .label({ text: function(r){ return r.amount>=10000?(r.amount/10000).toFixed(1)+"亿":Math.round(r.amount)+"万"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
+      .tooltip({ title: "name", items: [{ field: "amount", name: "中标总额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }, { field: "count", name: "中标项目数", valueFormatter: function(v){ return v+" 个"; } }] });
     c.render();
   })();
 
@@ -1139,10 +1146,11 @@ function initCharts(){
     c.coordinate({ transform: [{ type: "transpose" }] });
     c.options({ paddingRight: 44 });
     c.data(d).scale("y", { domain: [0, 108] }).axis("x", { title: false }).axis("y", { title: false });
-    c.interval().encode("x", "name").encode("y", "strict_rate").style("maxWidth", 2.5).style("fill", dark ? "rgba(244,139,156,.32)" : "rgba(201,107,120,.28)");
+    c.interval().encode("x", "name").encode("y", "strict_rate").style("maxWidth", 2.5).style("fill", dark ? "rgba(244,139,156,.32)" : "rgba(201,107,120,.28)").tooltip(false);
     c.point().encode("x", "name").encode("y", "strict_rate").encode("shape", "point").style("r", 4.5)
       .style("fill", dark ? "#f48b9c" : "#c0606e").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
-      .label({ text: function(r){ return r.strict_rate+"%"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } });
+      .label({ text: function(r){ return r.strict_rate+"%"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
+      .tooltip({ title: "name", items: [{ field: "strict_rate", name: "严格介入率", valueFormatter: function(v){ return v+"%"; } }, { field: "count", name: "总评审次数", valueFormatter: function(v){ return v+" 次"; } }] });
     c.render();
   })();
 }
