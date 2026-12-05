@@ -225,6 +225,7 @@ th .info-tip::after{bottom:auto;top:calc(100% + 6px)}
   <div class="side-foot">
     <div>数据区间：<span id="sfRange">—</span></div>
     <div style="margin-top:4px">生成：<span id="sfGen">—</span></div>
+    <div style="margin-top:4px" id="sfVisit">访问量：统计中…</div>
     <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border2);font-family:'STKaiti','KaiTi','Songti SC',serif;font-size:13px;letter-spacing:2px;color:var(--text2)">制作 by waterfly</div>
   </div>
 </aside>
@@ -1163,6 +1164,27 @@ document.getElementById("btnTheme").addEventListener("click", function(){
   charts.forEach(function(c){ try{c.destroy();}catch(e){} }); charts=[]; initCharts();
 });
 if(document.documentElement.getAttribute("data-theme")==="dark") document.getElementById("btnTheme").textContent="切换浅色";
+
+/* Visitor Counter: server /api/visit (on GCP VM) with localStorage fallback */
+(function(){
+  var el = document.getElementById("sfVisit");
+  if(!el) return;
+  function fallback(){
+    try{
+      var k = "zycg_local_pv_v2";
+      var n = parseInt(localStorage.getItem(k)||"0", 10) + 1;
+      localStorage.setItem(k, String(n));
+      el.innerHTML = '本机访问：<b class="num">'+n+'</b> 次';
+    }catch(e){ el.textContent = "访问：—"; }
+  }
+  if(location.protocol === "file:"){ fallback(); return; }
+  fetch("/api/visit", { method: "POST" })
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(d){
+      el.innerHTML = '今日 <b class="num">'+d.today_pv+'</b> · 累计 <b class="num">'+d.total_pv+'</b>（访客 <b class="num">'+d.total_uv+'</b>）';
+    })
+    .catch(fallback);
+})();
 </script>
 </body>
 </html>
