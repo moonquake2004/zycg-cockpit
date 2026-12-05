@@ -1031,8 +1031,10 @@ function initCharts(){
       .axis("x", { title: false, labelAutoHide: true })
       .axis("y", { title: false });
     c.area().transform([{ type: "stackY" }]).encode("shape", "smooth").style("fillOpacity", 0.28)
+      .animate("enter", { type: "pathIn", duration: 800 })
       .tooltip({ title: "date", items: [{ field: "count", name: "公告数" }] });
-    c.line().transform([{ type: "stackY" }]).encode("shape", "smooth").style("lineWidth", 1.5).tooltip(false);
+    c.line().transform([{ type: "stackY" }]).encode("shape", "smooth").style("lineWidth", 1.5)
+      .animate("enter", { type: "pathIn", duration: 800 }).tooltip(false);
     c.render();
   })();
 
@@ -1043,17 +1045,19 @@ function initCharts(){
     c.data(rows).axis("x", { title: false });
     c.interval().encode("x", "month").encode("y", "count")
       .style("fill", dark ? "#60a5fa" : "#5b7cfa").style("fillOpacity", 0.72).style("radiusTopLeft", 4).style("radiusTopRight", 4)
+      .animate("enter", { type: "scaleInY", duration: 750 })
       .axis("y", { title: "公告条数", titleFill: tx })
       .tooltip({ title: "month", items: [{ field: "count", name: "公告条数" }] });
     c.line().encode("x", "month").encode("y", "amt").encode("shape", "smooth")
       .scale("y", { independent: true })
       .style("stroke", dark ? "#5eead4" : "#4f9d92").style("lineWidth", 2.2)
+      .animate("enter", { type: "pathIn", duration: 900 })
       .axis("y", { position: "right", title: "中标金额(万)", grid: null, titleFill: tx })
       .tooltip({ title: "month", items: [{ field: "amt", name: "中标金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }] });
     c.render();
   })();
 
-  /* 3. Donut Helper */
+  /* 3. Donut Helper (with waveIn sweep + hover highlight) */
   function mkDonut(id, data, colors){
     var c = mkG2(id); if(!c) return;
     c.coordinate({ type: "theta", innerRadius: 0.56, outerRadius: 0.84 });
@@ -1061,6 +1065,10 @@ function initCharts(){
       .encode("y", "value").encode("color", "name")
       .scale("color", { range: colors || pal })
       .style("inset", 2).style("radius", 4)
+      .animate("enter", { type: "waveIn", duration: 850 })
+      .state("active", { fillOpacity: 1, stroke: dark ? "#f8fafc" : "#0f172a", lineWidth: 1.5 })
+      .state("inactive", { fillOpacity: 0.35 })
+      .interaction("elementHighlight", true)
       .label({ text: "name", position: "outside", style: { fontSize: 11, fill: tx } })
       .legend("color", { position: "bottom" })
       .tooltip({ title: "name", items: [{ field: "value", name: "项目数", valueFormatter: function(v){ return v + " 条"; } }] });
