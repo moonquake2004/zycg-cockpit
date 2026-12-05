@@ -473,7 +473,7 @@ def build_payload(records):
     expert_projs = defaultdict(list)
     exp_meta = defaultdict(lambda: {
         "term": 0, "rej": 0, "strict_proj": 0, "amts": [], "ptypes": Counter(),
-        "peers": Counter(), "buyers": Counter(), "winners": Counter(),
+        "peers": Counter(), "buyers": Counter(), "winners": Counter(), "it_winners": Counter(),
     })
     buyer_exp_map = defaultdict(lambda: Counter())
     buyer_exp_leader = defaultdict(lambda: Counter())
@@ -529,6 +529,8 @@ def build_payload(records):
                     buyer_exp_leader[b][n] += 1
             if w and w not in ("—", "未识别"):
                 em["winners"][w] += 1
+                if is_it(r) and not any(k in w for k in ("保安", "物业", "保洁", "餐饮", "食堂", "家具", "空调")):
+                    em["it_winners"][w] += 1
             for pn in panel_names:
                 if pn != n:
                     em["peers"][pn] += 1
@@ -601,13 +603,13 @@ def build_payload(records):
         _add_node(b, "buyer", cnt)
         g_links.append({"source": n, "target": b, "weight": cnt, "kind": "采购人"})
 
-    # 3. Expert-Winner co-occurrences
+    # 3. Expert-IT-Winner co-occurrences (only IT projects)
     ew_edges = []
     for n, em in exp_meta.items():
-        for w, cnt in em["winners"].items():
-            if cnt >= 3:
+        for w, cnt in em["it_winners"].items():
+            if cnt >= 2:
                 ew_edges.append((n, w, cnt))
-    for n, w, cnt in sorted(ew_edges, key=lambda x: -x[2])[:10]:
+    for n, w, cnt in sorted(ew_edges, key=lambda x: -x[2])[:12]:
         _add_node(n, "expert", expert_counter[n])
         _add_node(w, "winner", cnt)
         g_links.append({"source": n, "target": w, "weight": cnt, "kind": "中标人"})
