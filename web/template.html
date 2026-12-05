@@ -1088,6 +1088,7 @@ function initCharts(){
       .scale("color", { range: pal })
       .style("labelFontSize", 11.5)
       .style("linkFillOpacity", 0.32)
+      .animate("enter", { type: "fadeIn", duration: 850 })
       .tooltip({ items: [{ field: "value", name: "流转项目数", valueFormatter: function(v){ return v + " 项"; } }] });
     c.render();
   })();
@@ -1100,9 +1101,10 @@ function initCharts(){
     c.coordinate({ transform: [{ type: "transpose" }] });
     c.options({ paddingRight: 52 });
     c.data(d).axis("x", { title: false, labelFormatter: function(v){ return v.length>11?v.slice(0,11)+"…":v; } }).axis("y", { title: false });
-    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(96,165,250,.32)" : "rgba(91,124,250,.28)").tooltip(false);
+    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(96,165,250,.32)" : "rgba(91,124,250,.28)").animate("enter", { type: "scaleInY", duration: 750 }).tooltip(false);
     c.point().encode("x", "name").encode("y", "amount").encode("shape", "point").style("r", 5)
       .style("fill", dark ? "#60a5fa" : "#5b7cfa").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
+      .animate("enter", { type: "fadeIn", duration: 900 })
       .label({ text: function(r){ return r.amount>=10000?(r.amount/10000).toFixed(1)+"亿":Math.round(r.amount)+"万"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
       .tooltip({ title: "name", items: [{ field: "amount", name: "去重总金额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }, { field: "count", name: "涉及项目数", valueFormatter: function(v){ return v+" 个"; } }] });
     c.render();
@@ -1116,9 +1118,10 @@ function initCharts(){
     c.coordinate({ transform: [{ type: "transpose" }] });
     c.options({ paddingRight: 48 });
     c.data(d).axis("x", { title: false, labelFormatter: function(v){ return v.length>11?v.slice(0,11)+"…":v; } }).axis("y", { title: false });
-    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(94,234,212,.32)" : "rgba(79,157,146,.28)").tooltip(false);
+    c.interval().encode("x", "name").encode("y", "amount").style("maxWidth", 2.5).style("fill", dark ? "rgba(94,234,212,.32)" : "rgba(79,157,146,.28)").animate("enter", { type: "scaleInY", duration: 750 }).tooltip(false);
     c.point().encode("x", "name").encode("y", "amount").encode("shape", "point").style("r", 5)
       .style("fill", dark ? "#5eead4" : "#3b8d82").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
+      .animate("enter", { type: "fadeIn", duration: 900 })
       .label({ text: function(r){ return r.amount>=10000?(r.amount/10000).toFixed(1)+"亿":Math.round(r.amount)+"万"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
       .tooltip({ title: "name", items: [{ field: "amount", name: "中标总额", valueFormatter: function(v){ return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:2})+" 万元"; } }, { field: "count", name: "中标项目数", valueFormatter: function(v){ return v+" 个"; } }] });
     c.render();
@@ -1327,9 +1330,10 @@ function initCharts(){
     c.coordinate({ transform: [{ type: "transpose" }] });
     c.options({ paddingRight: 44 });
     c.data(d).scale("y", { domain: [0, 108] }).axis("x", { title: false }).axis("y", { title: false });
-    c.interval().encode("x", "name").encode("y", "strict_rate").style("maxWidth", 2.5).style("fill", dark ? "rgba(244,139,156,.32)" : "rgba(201,107,120,.28)").tooltip(false);
+    c.interval().encode("x", "name").encode("y", "strict_rate").style("maxWidth", 2.5).style("fill", dark ? "rgba(244,139,156,.32)" : "rgba(201,107,120,.28)").animate("enter", { type: "scaleInY", duration: 750 }).tooltip(false);
     c.point().encode("x", "name").encode("y", "strict_rate").encode("shape", "point").style("r", 4.5)
       .style("fill", dark ? "#f48b9c" : "#c0606e").style("stroke", dark ? "#111827" : "#ffffff").style("lineWidth", 1.5)
+      .animate("enter", { type: "fadeIn", duration: 900 })
       .label({ text: function(r){ return r.strict_rate+"%"; }, dx: 10, dy: 0, style: { fontSize: 10.5, fill: txLbl, textAlign: "start", textBaseline: "middle" } })
       .tooltip({ title: "name", items: [{ field: "strict_rate", name: "严格介入率", valueFormatter: function(v){ return v+"%"; } }, { field: "count", name: "总评审次数", valueFormatter: function(v){ return v+" 次"; } }] });
     c.render();
