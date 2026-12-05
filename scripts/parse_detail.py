@@ -33,7 +33,18 @@ def _parse_amount_with_unit(text: str, start: int, end: int, raw_num: str):
     if re.search(r"元\s*/\s*[个台套件批人项次年]", immediate):
         return None, False
 
-    ctx = text[max(0, start - 10) : min(len(text), end + 60)]
+    # Check exact unit immediately following the number first (never look backwards before `start`)
+    imm_unit = text[end : min(len(text), end + 15)]
+    if re.match(r"^\s*(?:[（(]\s*)?亿\s*元", imm_unit):
+        return round(val * 10000.0, 4), True
+    if re.match(r"^\s*(?:[（(]\s*)?万\s*元", imm_unit):
+        return round(val, 4), True
+    if re.match(r"^\s*(?:[（(]\s*)?元", imm_unit):
+        if val < 100:
+            return None, False
+        return round(val / 10000.0, 4), False
+
+    ctx = text[start : min(len(text), end + 50)]
     is_wan = bool(re.search(r"万\s*元|（\s*万\s*元\s*）|\(\s*万\s*元\s*\)", ctx))
     is_yi = bool(re.search(r"亿\s*元", ctx))
 
