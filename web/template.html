@@ -464,8 +464,8 @@ th .info-tip::after{bottom:auto;top:calc(100% + 6px)}
         <p>覆盖中标成交与终止公告；支持筛选高频组长、高淘汰率严格专家，点击专家可查看搭档网络与采购人/中标人共现。</p>
       </div>
       <div class="grid2">
-        <div class="card"><h3>评审专家四象限气泡图（Top 40 活跃专家）</h3><div class="desc">横轴：评审次数 · 纵轴：任组长次数 · 气泡大小：严格淘汰率 · 点击气泡可查看详情</div><div id="chExpert" class="chart"></div></div>
-        <div class="card"><h3>Top 15 严格淘汰型专家（≥3次评审）</h3><div class="desc">按参与项目中「终止废标 + 初审否决」介入率排序</div><div id="chStrict" class="chart"></div></div>
+        <div class="card"><h3>评审专家关系网络图谱</h3><div class="desc">紫：评审专家 · 蓝：高频采购人(≥3次) · 青：高频中标人(≥3次) · 支持拖拽节点、悬停高亮、点击专家看详情</div><div id="chExpert" class="chart" style="height:360px"></div></div>
+        <div class="card"><h3>Top 15 严格淘汰型专家（≥3次评审）</h3><div class="desc">按参与项目中「终止废标 + 初审否决」介入率排序</div><div id="chStrict" class="chart" style="height:360px"></div></div>
       </div>
       <div class="toolbar">
         <input id="expSearch" placeholder="搜索专家姓名...">
@@ -1113,33 +1113,147 @@ function initCharts(){
     c.render();
   })();
 
-  /* 7. Bubble Quadrant: Top 28 Active Experts */
+  /* 7. Force-Directed Network Graph: Expert - Buyer - Winner */
   (function(){
-    var c = mkG2("chExpert"); if(!c) return;
-    var txLabel = dark ? "#e2e8f0" : "#1e293b";
-    var d = P.expert_all.slice(0, 28).map(function(e, idx){
-      return Object.assign({}, e, {
-        jx: e.count + ((idx % 3) - 1) * 0.14,
-        jy: Math.max(0, e.leader + (((idx >> 1) % 3) - 1) * 0.16)
-      });
+    var box = document.getElementById("chExpert"); if(!box || !P.expert_graph) return;
+    box.innerHTML = "";
+    box.style.position = "relative";
+    var cv = document.createElement("canvas");
+    var tipEl = document.createElement("div");
+    tipEl.style.cssText = "position:absolute;pointer-events:none;display:none;padding:6px 10px;border-radius:6px;font-size:11.5px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.18);border:1px solid var(--border);background:var(--surface);color:var(--text)";
+    box.appendChild(cv);
+    box.appendChild(tipEl);
+
+    var dpr = window.devicePixelRatio || 1;
+    var W = box.clientWidth || 540, H = box.clientHeight || 360;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    var ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    var nodes = P.expert_graph.nodes.map(function(n, i){
+      var ang = (i / Math.max(1, P.expert_graph.nodes.length)) * Math.PI * 2;
+      var rad = Math.min(W, H) * 0.34;
+      return { id: n.id, type: n.type, val: n.val, x: W/2 + Math.cos(ang)*rad*(0.6+0.4*((i*7)%5)/4), y: H/2 + Math.sin(ang)*rad*(0.6+0.4*((i*11)%5)/4), vx: 0, vy: 0, r: n.type==="expert" ? Math.min(11, 4.5 + n.val*0.4) : 9 };
     });
-    c.data(d)
-      .encode("x", "jx").encode("y", "jy").encode("size", "strict_rate").encode("color", "main_ptype")
-      .scale("size", { range: [3.5, 11] }).scale("color", { range: pal })
-      .axis("x", { title: "评审出场次数", titleFill: tx, labelFormatter: function(v){ return Math.round(v); } })
-      .axis("y", { title: "任组长次数", titleFill: tx, labelFormatter: function(v){ return Math.round(v); } })
-      .legend("size", false);
-    c.point().encode("shape", "point").style("fillOpacity", 0.72).style("lineWidth", 1.2)
-      .label({ text: "name", position: "top", dy: -8, style: { fontSize: 10.5, fill: txLabel, fontWeight: 500 }, transform: [{ type: "overlapHide" }] })
-      .tooltip({ title: "name", items: [{ field: "count", name: "评审次数" }, { field: "leader", name: "任组长" }, { field: "strict_rate", name: "严格淘汰率(%)" }] });
-    c.on("element:click", function(ev){
-      var row = ev && ev.data && ev.data.data;
-      if(row && row.name){
-        var tr = document.querySelector('#expBody tr[data-name="'+row.name.replace(/"/g,'\\"')+'"]');
-        if(tr) tr.click();
+    var nMap = {}; nodes.forEach(function(n){ nMap[n.id] = n; });
+    var links = P.expert_graph.links.map(function(l){ return { s: nMap[l.source], t: nMap[l.target], w: l.weight, kind: l.kind }; }).filter(function(l){ return l.s && l.t; });
+
+    // Pre-simulate layout 140 steps so graph opens settled
+    for(var step=0; step<140; step++){
+      for(var i=0; i<nodes.length; i++){
+        for(var j=i+1; j<nodes.length; j++){
+          var a = nodes[i], b = nodes[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy + 1;
+          var f = 780 / d2;
+          var fx = dx * f * 0.08, fy = dy * f * 0.08;
+          a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+        }
+      }
+      for(var k=0; k<links.length; k++){
+        var l = links[k], dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, dist = Math.sqrt(dx*dx+dy*dy)||1;
+        var f = (dist - 58) * 0.04;
+        var fx = (dx/dist)*f, fy = (dy/dist)*f;
+        l.s.vx += fx; l.s.vy += fy; l.t.vx -= fx; l.t.vy -= fy;
+      }
+      for(var i=0; i<nodes.length; i++){
+        var n = nodes[i];
+        n.vx = (n.vx + (W/2 - n.x)*0.008) * 0.78;
+        n.vy = (n.vy + (H/2 - n.y)*0.008) * 0.78;
+        n.x = Math.max(22, Math.min(W-22, n.x + n.vx));
+        n.y = Math.max(22, Math.min(H-22, n.y + n.vy));
+      }
+    }
+
+    var hoverNode = null, dragNode = null, moved = false;
+    var clrMap = {
+      expert: dark ? "#a78bfa" : "#6f67c4",
+      buyer: dark ? "#60a5fa" : "#3b6fd8",
+      winner: dark ? "#5eead4" : "#2f9486"
+    };
+
+    function draw(){
+      ctx.clearRect(0, 0, W, H);
+      var adj = {};
+      if(hoverNode){
+        adj[hoverNode.id] = true;
+        links.forEach(function(l){
+          if(l.s===hoverNode) adj[l.t.id] = true;
+          if(l.t===hoverNode) adj[l.s.id] = true;
+        });
+      }
+      links.forEach(function(l){
+        var active = !hoverNode || l.s===hoverNode || l.t===hoverNode;
+        ctx.beginPath();
+        ctx.moveTo(l.s.x, l.s.y);
+        ctx.lineTo(l.t.x, l.t.y);
+        ctx.strokeStyle = active ? (dark ? "rgba(148,163,184,.42)" : "rgba(71,85,105,.32)") : (dark ? "rgba(148,163,184,.06)" : "rgba(71,85,105,.06)");
+        ctx.lineWidth = Math.min(3.5, 0.8 + l.w * 0.45);
+        ctx.stroke();
+      });
+      nodes.forEach(function(n){
+        var active = !hoverNode || adj[n.id];
+        ctx.globalAlpha = active ? 1 : 0.18;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+        ctx.fillStyle = clrMap[n.type];
+        ctx.fill();
+        ctx.lineWidth = n===hoverNode ? 2.5 : 1.2;
+        ctx.strokeStyle = dark ? "#111827" : "#ffffff";
+        ctx.stroke();
+
+        if(active && (n===hoverNode || n.type!=="expert" || n.val>=8 || hoverNode)){
+          ctx.font = (n===hoverNode ? "600 11px " : "10px ") + "-apple-system,sans-serif";
+          ctx.fillStyle = dark ? "#e2e8f0" : "#1e293b";
+          ctx.textAlign = "center";
+          var lbl = n.id.length > 9 ? n.id.slice(0,9)+"…" : n.id;
+          ctx.fillText(lbl, n.x, n.y - n.r - 4);
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+    draw();
+
+    function findNode(mx, my){
+      for(var i=nodes.length-1; i>=0; i--){
+        var n = nodes[i], dx = mx - n.x, dy = my - n.y;
+        if(dx*dx + dy*dy <= (n.r+4)*(n.r+4)) return n;
+      }
+      return null;
+    }
+    cv.addEventListener("mousemove", function(ev){
+      var rect = cv.getBoundingClientRect(), mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+      if(dragNode){
+        dragNode.x = Math.max(18, Math.min(W-18, mx));
+        dragNode.y = Math.max(18, Math.min(H-18, my));
+        moved = true; draw(); return;
+      }
+      var hit = findNode(mx, my);
+      if(hit !== hoverNode){ hoverNode = hit; draw(); }
+      cv.style.cursor = hit ? "pointer" : "default";
+      if(hit){
+        var role = hit.type==="expert" ? "评审专家" : (hit.type==="buyer" ? "采购人" : "中标人");
+        var cnts = links.filter(function(l){return l.s===hit||l.t===hit;}).length;
+        tipEl.innerHTML = "<b>"+esc(hit.id)+"</b><br>"+role+" · 关联节点 "+cnts+" 个" + (hit.type==="expert"?"<br><span style='color:var(--accent)'>点击查看评审档案</span>":"");
+        tipEl.style.left = Math.min(W-170, mx+12) + "px";
+        tipEl.style.top = Math.max(8, my-12) + "px";
+        tipEl.style.display = "block";
+      } else {
+        tipEl.style.display = "none";
       }
     });
-    c.render();
+    cv.addEventListener("mousedown", function(ev){
+      var rect = cv.getBoundingClientRect();
+      dragNode = findNode(ev.clientX - rect.left, ev.clientY - rect.top);
+      moved = false;
+    });
+    window.addEventListener("mouseup", function(){
+      if(dragNode && !moved && dragNode.type==="expert"){
+        var tr = document.querySelector('#expBody tr[data-name="'+dragNode.id.replace(/"/g,'\\"')+'"]');
+        if(tr) tr.click();
+      }
+      dragNode = null;
+    });
+    cv.addEventListener("mouseleave", function(){ hoverNode = null; tipEl.style.display = "none"; draw(); });
   })();
 
   /* 8. Horizontal Lollipop: Top 15 Strict Experts */

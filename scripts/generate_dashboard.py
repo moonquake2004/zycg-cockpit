@@ -568,6 +568,52 @@ def build_payload(records):
         if any(c >= 2 for _, c in cntr.items())
     }
 
+    # Expert Relationship Network Graph (expert-expert >=2, expert-buyer >=3, expert-winner >=3)
+    g_nodes = {}
+    g_links = []
+    seen_edges = set()
+
+    def _add_node(nid, ntype, val=1):
+        if nid not in g_nodes:
+            g_nodes[nid] = {"id": nid, "type": ntype, "val": val}
+        else:
+            g_nodes[nid]["val"] = max(g_nodes[nid]["val"], val)
+
+    # 1. Expert-Expert co-panels
+    ee_edges = []
+    for n, em in exp_meta.items():
+        for peer, cnt in em["peers"].items():
+            if cnt >= 2 and n < peer:
+                ee_edges.append((n, peer, cnt))
+    for n, peer, cnt in sorted(ee_edges, key=lambda x: -x[2])[:35]:
+        _add_node(n, "expert", expert_counter[n])
+        _add_node(peer, "expert", expert_counter[peer])
+        g_links.append({"source": n, "target": peer, "weight": cnt, "kind": "搭档"})
+
+    # 2. Expert-Buyer bindings
+    eb_edges = []
+    for n, em in exp_meta.items():
+        for b, cnt in em["buyers"].items():
+            if cnt >= 3:
+                eb_edges.append((n, b, cnt))
+    for n, b, cnt in sorted(eb_edges, key=lambda x: -x[2])[:25]:
+        _add_node(n, "expert", expert_counter[n])
+        _add_node(b, "buyer", cnt)
+        g_links.append({"source": n, "target": b, "weight": cnt, "kind": "采购人"})
+
+    # 3. Expert-Winner co-occurrences
+    ew_edges = []
+    for n, em in exp_meta.items():
+        for w, cnt in em["winners"].items():
+            if cnt >= 3:
+                ew_edges.append((n, w, cnt))
+    for n, w, cnt in sorted(ew_edges, key=lambda x: -x[2])[:10]:
+        _add_node(n, "expert", expert_counter[n])
+        _add_node(w, "winner", cnt)
+        g_links.append({"source": n, "target": w, "weight": cnt, "kind": "中标人"})
+
+    expert_graph = {"nodes": list(g_nodes.values()), "links": g_links}
+
     # Table data
     table_data = {}
     for c in CATS:
@@ -631,6 +677,7 @@ def build_payload(records):
         "expert_strict_top": expert_strict_top,
         "expert_all": expert_all,
         "expert_pool": notice_pool,
+        "expert_graph": expert_graph,
         "buyer_experts": buyer_experts,
         "table_data": table_data,
     }
