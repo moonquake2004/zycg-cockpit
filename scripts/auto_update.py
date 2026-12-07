@@ -6,9 +6,8 @@ import os
 import shutil
 import subprocess
 import sys
-import urllib.request
+import time
 from datetime import datetime
-from http.cookiejar import CookieJar
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
@@ -53,6 +52,18 @@ def download_missing_details():
         if not (os.path.exists(os.path.join(DETAIL_DIR, f"{it['id']}.html"))
                 and os.path.getsize(os.path.join(DETAIL_DIR, f"{it['id']}.html")) > 2000)
     ]
+    # Prioritize newest notices first, and core 4 categories ahead of 征求意见公告
+    todo.sort(
+        key=lambda it: (
+            0 if it.get("category") != "征求意见公告" else 1,
+            it.get("addtimeStr") or "",
+        ),
+        reverse=False,
+    )
+    # Sort newest date descending within each priority tier
+    todo.sort(key=lambda it: it.get("addtimeStr") or "", reverse=True)
+    todo.sort(key=lambda it: 0 if it.get("category") != "征求意见公告" else 1)
+
     log(f"Details missing: {len(todo)}")
     if not todo:
         return
@@ -61,13 +72,20 @@ def download_missing_details():
     ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
     subprocess.run(["curl", "-s", "-c", cookie, "-A", ua, "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ddwtxm/index.html?choosedli=1", "-o", "/dev/null"], check=False)
     ok = 0
-    for i, it in enumerate(todo[:200], 1):
+    for i, it in enumerate(todo, 1):
         fp = os.path.join(DETAIL_DIR, f"{it['id']}.html")
         url = f"https://www.zycg.gov.cn{it['pageurl']}?id={it['id']}"
-        subprocess.run(["curl", "-s", "-b", cookie, "-A", ua, "--max-time", "20", url, "-o", fp], check=False)
-        if os.path.exists(fp) and os.path.getsize(fp) > 2000:
-            ok += 1
-    log(f"Details downloaded: {ok}/{min(len(todo), 200)}")
+        for attempt in range(2):
+            subprocess.run(["curl", "-s", "-b", cookie, "-A", ua, "--max-time", "20", url, "-o", fp], check=False)
+            if os.path.exists(fp) and os.path.getsize(fp) > 2000:
+                ok += 1
+                break
+            time.sleep(2)
+            subprocess.run(["curl", "-s", "-c", cookie, "-A", ua, "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ddwtxm/index.html?choosedli=1", "-o", "/dev/null"], check=False)
+        if i % 30 == 0:
+            subprocess.run(["curl", "-s", "-c", cookie, "-A", ua, "https://www.zycg.gov.cn/freecms/site/zygjjgzfcgzx/ddwtxm/index.html?choosedli=1", "-o", "/dev/null"], check=False)
+        time.sleep(0.4)
+    log(f"Details downloaded: {ok}/{len(todo)}")
 
 
 def main():
