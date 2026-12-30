@@ -11,13 +11,8 @@ VENDOR_DIR = os.path.join(ROOT_DIR, "vendor")
 DB_PATH = os.path.join(DATA_DIR, "zycg.db")
 PAGES_DIR = os.path.join(DATA_DIR, "pages_cache")
 
-# Reuse existing details_cache if local one doesn't exist
-_LOCAL_DETAIL = os.path.join(DATA_DIR, "details_cache")
-_LEGACY_DETAIL = "/Users/waterfly/WorkBuddy/2026-06-18-21-04-14/zycg_stats/data/details_cache"
-DETAIL_DIR = os.environ.get(
-    "ZYCG_DETAIL_DIR",
-    _LOCAL_DETAIL if os.path.isdir(_LOCAL_DETAIL) else _LEGACY_DETAIL,
-)
+# Local details_cache lives inside the project data directory (migrated 2026-12-30)
+DETAIL_DIR = os.environ.get("ZYCG_DETAIL_DIR", os.path.join(DATA_DIR, "details_cache"))
 
 
 def ensure_dirs():

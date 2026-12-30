@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PLIST="$HOME/Library/LaunchAgents/com.waterfly.zycg.daily.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
 
-cat > "$PLIST" << 'EOF'
+cat > "$PLIST" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -13,7 +14,7 @@ cat > "$PLIST" << 'EOF'
   <key>ProgramArguments</key>
   <array>
     <string>/Library/Frameworks/Python.framework/Versions/3.14/bin/python3</string>
-    <string>/Users/waterfly/gemini工作区/zycg/scripts/auto_update.py</string>
+    <string>$ROOT/scripts/auto_update.py</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -30,9 +31,9 @@ cat > "$PLIST" << 'EOF'
     <integer>0</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>/Users/waterfly/gemini工作区/zycg/data/launchd_stdout.log</string>
+  <string>$ROOT/data/launchd_stdout.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/waterfly/gemini工作区/zycg/data/launchd_stderr.log</string>
+  <string>$ROOT/data/launchd_stderr.log</string>
 </dict>
 </plist>
 EOF
